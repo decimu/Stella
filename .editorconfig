@@ -3,3 +3,6 @@ root = true
 [*.cs]
 # プライマリコンストラクターへの書き換えを提案しない（本家の書き方に合わせる）
 csharp_style_prefer_primary_constructors = false
+
+# namespace をフォルダー構造に合わせるよう提案しない（csproj が Stella フォルダーの外にあるため）
+dotnet_style_namespace_match_folder = false
