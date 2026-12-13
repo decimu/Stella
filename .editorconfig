@@ -1,0 +1,5 @@
+root = true
+
+[*.cs]
+# プライマリコンストラクターへの書き換えを提案しない（本家の書き方に合わせる）
+csharp_style_prefer_primary_constructors = false
