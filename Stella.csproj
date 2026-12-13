@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		このプロジェクトの役目は2つです。
+		1. エディターの補完（IntelliSense）とエラー表示のために、Scripts を型付きで読ませる。
+		2. dotnet build で Stella フォルダを zip にして、ゲームの Addons フォルダへ置く。
+		スクリプト自体はゲームが起動時にコンパイルするので、ここで作られる DLL は使いません。
+		前提: 環境変数 AmongUs に、NoS を入れた Among Us のフォルダを設定しておくこと。
+	-->
+
+	<PropertyGroup>
+		<RootNamespace>Stella</RootNamespace>
+		<TargetFramework>net10.0</TargetFramework>
+		<OutputType>Library</OutputType>
+		<!-- ゲーム側のコンパイラー（AddonScriptLoader）と同じく C# 14・Nullable 有効にそろえる -->
+		<LangVersion>14.0</LangVersion>
+		<Nullable>enable</Nullable>
+		<!-- ゲーム側は暗黙の using を足さないので、こちらも足さない（using は Allusing.cs で書く） -->
+		<ImplicitUsings>disable</ImplicitUsings>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+		<EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+		<EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+		<!-- MonoMod.Utils が同じ属性を公開しているため、生成を省略して重複（CS0436）を避ける -->
+		<IgnoresAccessChecksToOmitAttributeDefinition>true</IgnoresAccessChecksToOmitAttributeDefinition>
+	</PropertyGroup>
+
+	<Target Name="CheckAmongUsPath" BeforeTargets="ResolveAssemblyReferences;Build">
+		<Error Condition="'$(AmongUs)' == '' Or !Exists('$(AmongUs)\BepInEx\nebula\Nebula.dll')"
+			Text="環境変数 AmongUs に、NoS を入れた Among Us のフォルダを設定してください（いまの値: '$(AmongUs)'）。" />
+	</Target>
+
+	<ItemGroup>
+		<PackageReference Include="IgnoresAccessChecksToGenerator" Version="1.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="NebulaAPI" Version="12.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- dobby.dll はネイティブ DLL なので参照から除外（MSB3246） -->
+		<Reference Include="$(AmongUs)\BepInEx\core\*.dll" Exclude="$(AmongUs)\BepInEx\core\dobby.dll" />
+		<Reference Include="$(AmongUs)\BepInEx\interop\*.dll" />
+		<Reference Include="Nebula">
+			<HintPath>$(AmongUs)\BepInEx\nebula\Nebula.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+	<!-- .behaviour の UseHiddenMembers と同じく、Nebula の internal/private も見えるようにする -->
+	<ItemGroup>
+		<IgnoresAccessChecksTo Include="Nebula" />
+		<IgnoresAccessChecksTo Include="NebulaAPI" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<AddonRoot>$(MSBuildProjectDirectory)\Stella</AddonRoot>
+		<AddonZipFileName>Stella.zip</AddonZipFileName>
+		<AddonsPath>$(AmongUs)\Addons</AddonsPath>
+		<!-- Debug ビルドのあとに Among Us を起動する回数（0 で起動しない） -->
+		<LaunchCount Condition="'$(LaunchCount)' == ''">1</LaunchCount>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- 補完用 -->
+		<Compile Include="$(AddonRoot)\Scripts\**\*.cs" />
+		<!-- エクスプローラーでの表示用 -->
+		<None Include="$(AddonRoot)\**\*.*" Exclude="$(AddonRoot)\**\*.cs" />
+	</ItemGroup>
+
+	<!-- Stella フォルダを zip にして Addons へ置く（Debug / Release 共通） -->
+	<Target Name="PackAddon" AfterTargets="Build">
+		<PropertyGroup>
+			<TempZipDir>$(BaseIntermediateOutputPath)addon_zip</TempZipDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<AddonFiles Include="$(AddonRoot)\**\*.*" />
+		</ItemGroup>
+
+		<RemoveDir Directories="$(TempZipDir)" />
+		<Copy SourceFiles="@(AddonFiles)" DestinationFolder="$(TempZipDir)\%(RecursiveDir)" />
+		<ZipDirectory SourceDirectory="$(TempZipDir)" DestinationFile="$(AddonsPath)\$(AddonZipFileName)" Overwrite="true" />
+		<ZipDirectory Condition="'$(Configuration)' == 'Release'" SourceDirectory="$(TempZipDir)" DestinationFile="$(OutDir)$(AddonZipFileName)" Overwrite="true" />
+		<RemoveDir Directories="$(TempZipDir)" />
+
+		<Message Text="zip を置きました: $(AddonsPath)\$(AddonZipFileName)" Importance="high" />
+		<Message Condition="'$(Configuration)' == 'Release'" Text="配布用の zip: $(OutDir)$(AddonZipFileName)" Importance="high" />
+	</Target>
+
+	<!-- Debug のときだけ Among Us を起動（LaunchCount 回、4秒間隔） -->
+	<Target Name="LaunchAmongUs" AfterTargets="PackAddon" Condition="'$(Configuration)' == 'Debug' And $(LaunchCount) &gt; 0">
+		<Exec Command="powershell -NoProfile -Command &quot;1..$(LaunchCount) | ForEach-Object { Start-Process '$(AmongUs)\Among Us.exe'; if ($_ -lt $(LaunchCount)) { Start-Sleep -Seconds 4 } }&quot;" />
+		<Message Text="Among Us を $(LaunchCount) 回起動しました" Importance="high" />
+	</Target>
+
+</Project>

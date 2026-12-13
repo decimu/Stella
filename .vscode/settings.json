@@ -1,0 +1,4 @@
+{
+	// Nebula-Public の csproj / sln ではなく Stella を開く
+	"dotnet.defaultSolution": "Stella.sln"
+}
