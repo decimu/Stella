@@ -18,20 +18,71 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static private readonly IntegerConfiguration NumOfJackboxesOption = NebulaAPI.Configurations.Configuration("options.role.fuse.numOfJackboxes", (3, 5), 3);
 
-  public override Ability CreateAbility(GamePlayer player, int[] arguments) => new Ability(player, arguments.GetAsBool(0));
+  public override Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0), arguments.Get(1, NumOfJackboxesOption));
 
   AbilityAssignmentStatus DefinedRole.AssignmentStatus => AbilityAssignmentStatus.KillersSide;
 
   static public readonly Fuse MyRole = new();
 
+  static readonly Image plantButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/PlantButton.png"))!.AsImage(115f)!;
+
+  static readonly Image jackboxSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/Jackbox.png"))!.AsImage(100f)!;
+
+  [NebulaPreprocess(PreprocessPhase.PostRoles)]
+  public class Jackbox : NebulaSyncStandardObject
+  {
+    public const string MyGlobalTag = "JackboxGlobal";
+    public const string MyLocalTag = "JackboxLocal";
+
+    public Jackbox(VVector2 pos, bool isLocal) : base(pos, ZOption.Just, true, jackboxSprite.GetSprite(), isLocal){}
+
+    //Jackboxの作り方をあらかじめ登録しておく（全員用と自分用の2つ）。座標は float 配列 {x, y} で渡され、VVector2 に直して使う。
+    static Jackbox()
+    {
+      NebulaSyncObject.RegisterInstantiater(MyGlobalTag, (args) => new Jackbox(new VVector2(args[0], args[1]), false));
+      NebulaSyncObject.RegisterInstantiater(MyLocalTag, (args) => new Jackbox(new VVector2(args[0], args[1]), true));
+    }
+  }
+
   public class Ability : AbstractPlayerUsurpableAbility, IPlayerAbility
   {
-    int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt()];
-    public Ability(GamePlayer player, bool isUsurped) : base(player, isUsurped)
+    private int[]? globalJackboxes = null;
+    private List<NebulaSyncStandardObject> localJackboxes = null!;
+    private readonly List<int> jackboxIds = [];
+
+    public int LeftUses { get; private set; } = 0;
+    int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), LeftUses];
+    public Ability(GamePlayer player, bool isUsurped, int leftUses) : base(player, isUsurped)
     {
+      LeftUses = leftUses;
       if(AmOwner)
       {
+        localJackboxes = new();
+        // びっくり箱設置ボタンを作る
+        var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
+          PlantCoolDownOption, "plant", plantButtonSprite,
+          _ => globalJackboxes == null && LeftUses > 0, _ => LeftUses > 0).ShowUsesIcon(0, LeftUses.ToString()).SetAsUsurpableButton(this);
 
+        plantButton.OnClick = (button) => {
+          if(LeftUses > 0)
+          {
+            PlantJackbox();
+            LeftUses--;
+            button.StartCoolDown();
+            button.UpdateUsesIcon(LeftUses.ToString());
+          }
+        };
+
+        void PlantJackbox()
+        {
+          var pos = MyPlayer.TruePosition;
+          // びっくり箱を設置する
+          var jackbox = NebulaSyncObject.LocalInstantiate(Jackbox.MyLocalTag, new float[] { pos.x, pos.y });
+          // 試合記録に残すためのIDを記録する
+          jackboxIds.Add(jackbox.ObjectId);
+          // びっくり箱をグローバル化待ちリストに追加する
+          localJackboxes.Add((jackbox.SyncObject as NebulaSyncStandardObject)!);
+        }
       }
     }
   }
