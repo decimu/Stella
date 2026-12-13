@@ -1,0 +1,10 @@
+{
+	"Id" : "stella",
+	"Name" : "Stella",
+	"Author" : "Toa",
+	"Description" : "Nebula on the Polusで、試験的に導入される役職を楽しめるアドオンです。",
+	"Version" : "0.1.0",
+	"Build" : 1,
+	"Dependency" : [],
+	"Hidden" : false
+}
