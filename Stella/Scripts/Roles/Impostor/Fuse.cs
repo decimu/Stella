@@ -28,6 +28,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static readonly Image jackboxSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/Jackbox.png"))!.AsImage(100f)!;
 
+  static readonly Image shortButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortButton.png"))!.AsImage(115f)!;
+
   [NebulaPreprocess(PreprocessPhase.PostRoles)]
   public class Jackbox : NebulaSyncStandardObject
   {
@@ -58,10 +60,20 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       if(AmOwner)
       {
         localJackboxes = new();
+        GameObject? lockSprite = null;
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
           PlantCoolDownOption, "plant", plantButtonSprite,
           _ => globalJackboxes == null && LeftUses > 0, _ => LeftUses > 0).ShowUsesIcon(0, LeftUses.ToString()).SetAsUsurpableButton(this);
+
+        var shortButton = NebulaAPI.Modules.EffectButton(this, MyPlayer, VirtualKeyInput.SecondaryAbility, "fuse.short", ShortCoolDownOption, ShortDurationOption,
+          "short", shortButtonSprite, _ => LeftUses == 0, null).SetAsUsurpableButton(this);
+        shortButton.Priority = 1;
+
+        // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
+        if(LeftUses > 0) {
+          lockSprite = shortButton.AddLockedOverlay();
+        }
 
         plantButton.OnClick = (button) => {
           if(LeftUses > 0)
@@ -70,13 +82,19 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
             LeftUses--;
             button.StartCoolDown();
             button.UpdateUsesIcon(LeftUses.ToString());
+            // 置き切ったら鍵を外し、Short のクールダウンを始める。鍵がかかっているかも念のため確かめる。
+            if(lockSprite && LeftUses == 0) {
+              GameObject.Destroy(lockSprite!.gameObject);
+              lockSprite = null;
+              shortButton.StartCoolDown();
+            }
           }
         };
 
         void PlantJackbox()
         {
           var pos = MyPlayer.TruePosition;
-          // びっくり箱を設置する
+          // 現在のプレイヤーの位置にびっくり箱を設置する
           var jackbox = NebulaSyncObject.LocalInstantiate(Jackbox.MyLocalTag, new float[] { pos.x, pos.y });
           // 試合記録に残すためのIDを記録する
           jackboxIds.Add(jackbox.ObjectId);
