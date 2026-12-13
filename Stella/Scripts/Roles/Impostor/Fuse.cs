@@ -61,6 +61,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       {
         localJackboxes = new();
         GameObject? lockSprite = null;
+
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
           PlantCoolDownOption, "plant", plantButtonSprite,
@@ -69,6 +70,15 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         var shortButton = NebulaAPI.Modules.EffectButton(this, MyPlayer, VirtualKeyInput.SecondaryAbility, "fuse.short", ShortCoolDownOption, ShortDurationOption,
           "short", shortButtonSprite, _ => LeftUses == 0, null).SetAsUsurpableButton(this);
         shortButton.Priority = 1;
+
+        shortButton.OnEffectStart = (button) => {
+          RpcFuseShort.Invoke(true);
+        };
+
+        shortButton.OnEffectEnd = (button) => {
+          RpcFuseShort.Invoke(false);
+          button.StartCoolDown();
+        };
 
         // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
         if(LeftUses > 0) {
@@ -104,4 +114,25 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       }
     }
   }
+
+  static SimpleLifespan? FuseShortLifespan = null;
+  static readonly RemoteProcess<bool> RpcFuseShort = new(
+    "FuseShort",
+    (message, _) => {
+      if(message)
+      {
+        FuseShortLifespan = new();
+        if(GamePlayer.LocalPlayer!.Role.IgnoreBlackout) return;
+        var map = NebulaAPI.CurrentGame?.CurrentMap;
+        if(map == null) return;
+        GameOperatorManager.Instance?.Subscribe<LightRangeUpdateEvent>(ev => {
+          ev.LightQuickRange *= map.ShipMinLightRadius / map.ShipMaxLightRadius;
+        }, FuseShortLifespan);
+      }
+      else
+      {
+        FuseShortLifespan?.Release();
+      }
+    }
+  );
 }
