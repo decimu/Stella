@@ -28,8 +28,8 @@
 			"description": "起動する Among Us の数",
 			"options": [
 				{ "label": "1", "value": "1" },
-				{ "label": "2", "value": "2" },
-				{ "label": "3", "value": "3" },
+				{ "label": "4", "value": "4" },
+				{ "label": "7", "value": "7" },
 				{ "label": "0（ビルドのみ・起動しない）", "value": "0" }
 			],
 			"default": "1"
