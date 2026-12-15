@@ -3,12 +3,16 @@ namespace Stella.Scripts.Roles.Impostor;
 /// <summary>
 /// Fuse(ヒューズ)のロール情報を定義するクラス。
 /// </summary>
-public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation, DefinedRole
+public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation, DefinedRole, IAssignableDocument
 {
   private Fuse() : base("fuse", VColor.ImpostorColor, RoleCategory.ImpostorRole, NebulaTeams.ImpostorTeam, [ShortCoolDownOption, ShortDurationOption, PlantCoolDownOption, NumOfJackboxesOption])
   {}
 
   Citation? HasCitation.Citation => Citations.TheOtherRoles;
+
+  Image? DefinedAssignable.IconImage => iconImage;
+
+  static readonly Image iconImage = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/Fuse.png")!.AsImage()!;
 
   static private readonly FloatConfiguration ShortCoolDownOption = NebulaAPI.Configurations.Configuration("options.role.fuse.shortCoolDown", (20f, 30f, 2.5f), 25f, FloatConfigurationDecorator.Second);
 
@@ -62,6 +66,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         localJackboxes = new();
         GameObject? lockSprite = null;
 
+        bool isBlackOut = false;
+
+        float lastSwitchTime = 0f;
+
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
           PlantCoolDownOption, "plant", plantButtonSprite,
@@ -73,11 +81,27 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
         shortButton.OnEffectStart = (button) => {
           RpcFuseShort.Invoke(true);
+          isBlackOut = true;
         };
 
         shortButton.OnEffectEnd = (button) => {
           RpcFuseShort.Invoke(false);
+          isBlackOut = false;
           button.StartCoolDown();
+        };
+
+        shortButton.OnClick = (button) => {
+          if(!button.IsInEffect)
+          {
+            button.StartEffect();
+            return;
+          }
+          if(Time.time - lastSwitchTime >= 1.5f)
+          {
+            isBlackOut = !isBlackOut;
+            RpcFuseShort.Invoke(isBlackOut);
+            lastSwitchTime = Time.time;
+          }
         };
 
         // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
@@ -111,6 +135,24 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
           // びっくり箱をグローバル化待ちリストに追加する
           localJackboxes.Add((jackbox.SyncObject as NebulaSyncStandardObject)!);
         }
+      }
+    }
+
+    [Local]
+    void OnMeetingStart(MeetingStartEvent ev)
+    {
+      //びっくり箱を全て設置していたら全員に公開する
+      if(globalJackboxes != null) return;
+      if(localJackboxes == null) return;
+      if(localJackboxes.Count == NumOfJackboxesOption)
+      {
+        globalJackboxes = new int[localJackboxes.Count];
+        for(int i = 0; i < localJackboxes.Count; i++)
+        {
+          globalJackboxes[i] = NebulaSyncObject.RpcInstantiate(Jackbox.MyGlobalTag, new float[] {localJackboxes[i].Position.x, localJackboxes[i].Position.y}).ObjectId;
+          NebulaSyncObject.LocalDestroy(localJackboxes[i].ObjectId);
+        }
+        localJackboxes = null!;
       }
     }
   }
