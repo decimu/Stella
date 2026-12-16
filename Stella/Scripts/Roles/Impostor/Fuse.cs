@@ -30,9 +30,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static readonly Image plantButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/PlantButton.png"))!.AsImage(115f)!;
 
-  static readonly Image jackboxSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/Jackbox.png"))!.AsImage(100f)!;
+  static readonly MultiImage jackboxSprite = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/Jackbox.png")!.AsMultiImage(18,1,100f)!;
 
   static readonly Image shortButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortButton.png"))!.AsImage(115f)!;
+  static readonly Image shortOffButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortOffButton.png"))!.AsImage(115f)!;
 
   [NebulaPreprocess(PreprocessPhase.PostRoles)]
   public class Jackbox : NebulaSyncStandardObject
@@ -40,7 +41,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     public const string MyGlobalTag = "JackboxGlobal";
     public const string MyLocalTag = "JackboxLocal";
 
-    public Jackbox(VVector2 pos, bool isLocal) : base(pos, ZOption.Just, true, jackboxSprite.GetSprite(), isLocal){}
+    public Jackbox(VVector2 pos, bool isLocal) : base(pos, ZOption.Just, true, jackboxSprite.GetSprite(0), isLocal){}
 
     //Jackboxの作り方をあらかじめ登録しておく（全員用と自分用の2つ）。座標は float 配列 {x, y} で渡され、VVector2 に直して使う。
     static Jackbox()
@@ -68,7 +69,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
         bool isBlackOut = false;
 
-        float lastSwitchTime = 0f;
+        float lastRemainingTime = 0f;
 
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
@@ -82,12 +83,31 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         shortButton.OnEffectStart = (button) => {
           RpcFuseShort.Invoke(true);
           isBlackOut = true;
+          if(lastRemainingTime != 0f)
+          {
+            button.EffectTimer?.Start(lastRemainingTime);
+            lastRemainingTime = 0f;
+          }
         };
 
         shortButton.OnEffectEnd = (button) => {
+          var timer = button.CoolDownTimer as GameTimer;
           RpcFuseShort.Invoke(false);
           isBlackOut = false;
-          button.StartCoolDown();
+          if(lastRemainingTime != 0f)
+          {
+            timer?.SetRange(1.5f);
+            button.CoolDownTimer?.Start(); //再停電までの時間
+          } else 
+          {
+            timer?.SetRange(ShortCoolDownOption);
+            button.StartCoolDown();
+          }
+        };
+
+        shortButton.OnUpdate = (button) => {
+          button.SetLabel(isBlackOut ? "shortoff" : "short");
+          button.SetImage(isBlackOut ? shortOffButtonSprite : shortButtonSprite);
         };
 
         shortButton.OnClick = (button) => {
@@ -96,12 +116,9 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
             button.StartEffect();
             return;
           }
-          if(Time.time - lastSwitchTime >= 1.5f)
-          {
-            isBlackOut = !isBlackOut;
-            RpcFuseShort.Invoke(isBlackOut);
-            lastSwitchTime = Time.time;
-          }
+
+          lastRemainingTime = button.EffectTimer!.CurrentTime;
+          button.InterruptEffect();
         };
 
         // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
