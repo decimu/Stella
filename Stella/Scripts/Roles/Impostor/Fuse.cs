@@ -71,6 +71,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
         float lastRemainingTime = 0f;
 
+        float canSwitchTime = 1.5f;
+
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
           PlantCoolDownOption, "plant", plantButtonSprite,
@@ -96,8 +98,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
           isBlackOut = false;
           if(lastRemainingTime != 0f)
           {
-            timer?.SetRange(1.5f);
-            button.CoolDownTimer?.Start(); //再停電までの時間
+            timer?.SetRange(canSwitchTime); //再停電までの時間。場合によってはオプション化する
+            button.CoolDownTimer?.Start(); 
           } else 
           {
             timer?.SetRange(ShortCoolDownOption);
@@ -119,6 +121,15 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
           lastRemainingTime = button.EffectTimer!.CurrentTime;
           button.InterruptEffect();
+        };
+
+        shortButton.OnMeeting = (button) => {
+          var timer = button.CoolDownTimer as GameTimer;
+          lastRemainingTime = 0f;
+          timer?.SetRange(ShortCoolDownOption);
+          if(button.IsInEffect){
+            button.InterruptEffect();
+          }
         };
 
         // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
@@ -159,9 +170,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     void OnMeetingStart(MeetingStartEvent ev)
     {
       //びっくり箱を全て設置していたら全員に公開する
+      if(MyPlayer.IsDead) return;
       if(globalJackboxes != null) return;
       if(localJackboxes == null) return;
-      if(localJackboxes.Count == NumOfJackboxesOption)
+      if(LeftUses == 0)
       {
         globalJackboxes = new int[localJackboxes.Count];
         for(int i = 0; i < localJackboxes.Count; i++)
@@ -175,20 +187,32 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
   }
 
   static SimpleLifespan? FuseShortLifespan = null;
+
+  static int FuseShortCount = 0;
+
+  static Game? FuseShortCountGame = null;
   static readonly RemoteProcess<bool> RpcFuseShort = new(
     "FuseShort",
     (message, _) => {
-      if(message)
+      if(FuseShortCountGame != NebulaAPI.CurrentGame)
+      {
+        FuseShortCountGame = NebulaAPI.CurrentGame;
+        FuseShortCount = 0;
+      }
+
+      FuseShortCount += message ? 1 : -1;
+
+      if(message && FuseShortCount == 1)
       {
         FuseShortLifespan = new();
-        if(GamePlayer.LocalPlayer!.Role.IgnoreBlackout) return;
+        if(GamePlayer.LocalPlayer!.Role.IgnoreBlackout || GamePlayer.LocalPlayer!.AllAbilities.Any(a => a.IgnoreBlackout)) return;
         var map = NebulaAPI.CurrentGame?.CurrentMap;
         if(map == null) return;
         GameOperatorManager.Instance?.Subscribe<LightRangeUpdateEvent>(ev => {
           ev.LightQuickRange *= map.ShipMinLightRadius / map.ShipMaxLightRadius;
         }, FuseShortLifespan);
       }
-      else
+      else if(FuseShortCount == 0)
       {
         FuseShortLifespan?.Release();
       }
