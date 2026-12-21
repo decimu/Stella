@@ -56,12 +56,39 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     private int[]? globalJackboxes = null;
     private List<NebulaSyncStandardObject> localJackboxes = null!;
     private readonly List<int> jackboxIds = [];
+    private readonly List<VVector2> jackboxPositions = [];
+    public int LeftPlants { get; private set; } = 0;
+    int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), LeftPlants, (globalJackboxes != null).AsInt(), 
+      globalJackboxes != null ? globalJackboxes : jackboxPositions.SelectMany(p => new int[] { (int)(p.x * 100), (int)(p.y * 100) })];
 
-    public int LeftUses { get; private set; } = 0;
-    int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), LeftUses];
-    public Ability(GamePlayer player, bool isUsurped, int leftUses) : base(player, isUsurped)
+    static private readonly RoleRPC.Definition UpdateLeftPlants = RoleRPC.Get<Ability>("fuse.leftPlants", (ability, num, _) => {
+      ability.LeftPlants = num;
+      NebulaAPI.Logging.NebulaLogger("Fuse").Message($"LeftPlants sync: Player{ability.MyPlayer.PlayerId} -> {num}"); // 確認用（NebulaLog.txt に出る）。確認できたら消す
+    });
+
+    //プラント状況を全員に共有する（視覚化しない）rpc
+    static readonly RemoteProcess<(GamePlayer player, float x, float y)> RpcFusePlant = new(
+      "FusePlant", (message, _) => {
+        if(message.player.TryGetAbility<Ability>(out Ability ability)){
+          ability.jackboxPositions.Add(new VVector2(message.x, message.y));
+          NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Plant sync: Player{message.player.PlayerId} ({message.x:F2}, {message.y:F2}) count={ability.jackboxPositions.Count}"); // 確認用。確認できたら消す
+        }
+      }
+    );
+
+    //公開したことを全員に伝えるためのrpc
+    static readonly RemoteProcess<(GamePlayer player, int[] ids)> RpcFusePublish = new(
+      "FusePublish", (message, _) => {
+        if(message.player.TryGetAbility<Ability>(out Ability ability)){
+          ability.globalJackboxes = message.ids;
+          NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Publish sync: Player{message.player.PlayerId} ids=[{string.Join(", ", message.ids)}]"); // 確認用。確認できたら消す
+        }
+      }
+    );
+
+    public Ability(GamePlayer player, bool isUsurped, int leftPlants) : base(player, isUsurped)
     {
-      LeftUses = leftUses;
+      LeftPlants = leftPlants;
       if(AmOwner)
       {
         localJackboxes = new();
@@ -76,10 +103,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         // びっくり箱設置ボタンを作る
         var plantButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "fuse.plant",
           PlantCoolDownOption, "plant", plantButtonSprite,
-          _ => globalJackboxes == null && LeftUses > 0, _ => LeftUses > 0).ShowUsesIcon(0, LeftUses.ToString()).SetAsUsurpableButton(this);
+          _ => globalJackboxes == null && LeftPlants > 0, _ => LeftPlants > 0).ShowUsesIcon(0, LeftPlants.ToString()).SetAsUsurpableButton(this);
 
         var shortButton = NebulaAPI.Modules.EffectButton(this, MyPlayer, VirtualKeyInput.SecondaryAbility, "fuse.short", ShortCoolDownOption, ShortDurationOption,
-          "short", shortButtonSprite, _ => LeftUses == 0, null).SetAsUsurpableButton(this);
+          "short", shortButtonSprite, _ => LeftPlants == 0, null).SetAsUsurpableButton(this);
         shortButton.Priority = 1;
 
         shortButton.OnEffectStart = (button) => {
@@ -133,19 +160,20 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         };
 
         // 置き切る前だけ鍵をかける。置き切った状態で能力が作り直されたとき（チェインシフターでの交換など）に、鍵が外れなくなるのを防ぐ。
-        if(LeftUses > 0) {
+        if(LeftPlants > 0) {
           lockSprite = shortButton.AddLockedOverlay();
         }
 
         plantButton.OnClick = (button) => {
-          if(LeftUses > 0)
+          if(LeftPlants > 0)
           {
             PlantJackbox();
-            LeftUses--;
+            LeftPlants--;
+            UpdateLeftPlants.RpcSync(MyPlayer, LeftPlants);
             button.StartCoolDown();
-            button.UpdateUsesIcon(LeftUses.ToString());
+            button.UpdateUsesIcon(LeftPlants.ToString());
             // 置き切ったら鍵を外し、Short のクールダウンを始める。鍵がかかっているかも念のため確かめる。
-            if(lockSprite && LeftUses == 0) {
+            if(lockSprite && LeftPlants == 0) {
               GameObject.Destroy(lockSprite!.gameObject);
               lockSprite = null;
               shortButton.StartCoolDown();
@@ -162,6 +190,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
           jackboxIds.Add(jackbox.ObjectId);
           // びっくり箱をグローバル化待ちリストに追加する
           localJackboxes.Add((jackbox.SyncObject as NebulaSyncStandardObject)!);
+
+          RpcFusePlant.Invoke((MyPlayer, pos.x, pos.y));
         }
       }
     }
@@ -173,7 +203,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       if(MyPlayer.IsDead) return;
       if(globalJackboxes != null) return;
       if(localJackboxes == null) return;
-      if(LeftUses == 0)
+      if(LeftPlants == 0)
       {
         globalJackboxes = new int[localJackboxes.Count];
         for(int i = 0; i < localJackboxes.Count; i++)
@@ -181,6 +211,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
           globalJackboxes[i] = NebulaSyncObject.RpcInstantiate(Jackbox.MyGlobalTag, new float[] {localJackboxes[i].Position.x, localJackboxes[i].Position.y}).ObjectId;
           NebulaSyncObject.LocalDestroy(localJackboxes[i].ObjectId);
         }
+        RpcFusePublish.Invoke((MyPlayer, globalJackboxes));
         localJackboxes = null!;
       }
     }
@@ -190,7 +221,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static int FuseShortCount = 0;
 
+  //ターンをまたいで数値が引き継がれることへの対策
   static Game? FuseShortCountGame = null;
+
+  //停電の状態を伝えるrpc
   static readonly RemoteProcess<bool> RpcFuseShort = new(
     "FuseShort",
     (message, _) => {
