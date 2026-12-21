@@ -59,7 +59,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     private readonly List<VVector2> jackboxPositions = [];
     public int LeftPlants { get; private set; } = 0;
     int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), LeftPlants, (globalJackboxes != null).AsInt(), 
-      globalJackboxes != null ? globalJackboxes : jackboxPositions.SelectMany(p => new int[] { (int)(p.x * 100), (int)(p.y * 100) })];
+      ..(globalJackboxes != null ? globalJackboxes : jackboxPositions.SelectMany(p => new int[] { (int)(p.x * 100), (int)(p.y * 100) }))];
 
     static private readonly RoleRPC.Definition UpdateLeftPlants = RoleRPC.Get<Ability>("fuse.leftPlants", (ability, num, _) => {
       ability.LeftPlants = num;
