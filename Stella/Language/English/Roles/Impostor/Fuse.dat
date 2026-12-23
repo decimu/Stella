@@ -1,0 +1,31 @@
+# Assignable
+
+"role.fuse.name" : "Fuse"
+"role.fuse.short" : "F"
+"role.fuse.blurb" : "The Blackout Magician"
+
+# Document
+
+"role.fuse.doc" : "An impostor who sets up <b>Jackboxes</b> and can cause a blackout across the whole map."
+"role.fuse.ability.title" : "Inherent Ability [Blackout]"
+"role.fuse.ability.main" : "Once all Jackboxes are set up, the Fuse can cause blackouts."
+"role.fuse.ability.plant" : "<title>Plant</title>Plant a <b>Jackbox</b> at your feet (up to <var>%NUM%</var>).<br>When a meeting starts after all of them are placed, the Jackboxes become visible to everyone."
+"role.fuse.ability.short" : "<title>Short</title>Cause a blackout across the whole map for <var>%SEC%</var> seconds. Can also be used during the lights sabotage, making it even darker.<br>Press again during the blackout to stop it, then press again after a moment to resume with the remaining time."
+"role.fuse.ability.pop" : "<title>Pop</title>Enter and exit revealed Jackboxes like vents."
+"role.fuse.tips" : "・The Fuse themselves and roles unaffected by blackouts do not lose their vision.<br>・The remaining time of a stopped Short is lost when a meeting starts."
+
+# Options
+
+"options.role.fuse.detail" : "The Fuse sets up Jackboxes<br>and plunges the whole map into darkness."
+"options.role.fuse.shortCoolDown" : "Short Cooldown"
+"options.role.fuse.shortDuration" : "Short Duration"
+"options.role.fuse.plantCoolDown" : "Plant Cooldown"
+"options.role.fuse.numOfJackboxes" : "# Of Jackboxes"
+
+# UI
+
+"button.label.plant" : "plant"
+"button.label.short" : "short"
+"button.label.shortoff" : "stop"
+"ui.action.fuse.plant" : "Plant a Jackbox at your feet.<br>Once all are placed, Short becomes available."
+"ui.action.fuse.short" : "Cause a blackout across the whole map.<br>Press during the blackout to stop it, and again to resume."

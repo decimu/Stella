@@ -9,8 +9,20 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
   {}
 
   Citation? HasCitation.Citation => Citations.TheOtherRoles;
-
   Image? DefinedAssignable.IconImage => iconImage;
+  bool IAssignableDocument.HasTips => true;
+  bool IAssignableDocument.HasAbility => true;
+  IEnumerable<AssignableDocumentImage> IAssignableDocument.GetDocumentImages()
+  {
+    yield return new(plantButtonSprite, "role.fuse.ability.plant");
+    yield return new(shortButtonSprite, "role.fuse.ability.short");
+  }
+
+  IEnumerable<AssignableDocumentReplacement> IAssignableDocument.GetDocumentReplacements()
+  {
+    yield return new("%SEC%", ShortDurationOption.GetValue().DecimalToString("1"));
+    yield return new("%NUM%", NumOfJackboxesOption.GetValue().ToString());
+  }
 
   static readonly Image iconImage = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/Fuse.png")!.AsImage()!;
 
@@ -22,7 +34,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static private readonly IntegerConfiguration NumOfJackboxesOption = NebulaAPI.Configurations.Configuration("options.role.fuse.numOfJackboxes", (3, 5), 3);
 
-  public override Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0), arguments.Get(1, NumOfJackboxesOption));
+  public override Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0), arguments.Get(1, NumOfJackboxesOption), arguments.GetAsBool(2), arguments.Skip(3).ToArray());
 
   AbilityAssignmentStatus DefinedRole.AssignmentStatus => AbilityAssignmentStatus.KillersSide;
 
@@ -59,7 +71,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     private readonly List<VVector2> jackboxPositions = [];
     public int LeftPlants { get; private set; } = 0;
     int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), LeftPlants, (globalJackboxes != null).AsInt(), 
-      ..(globalJackboxes != null ? globalJackboxes : jackboxPositions.SelectMany(p => new int[] { (int)(p.x * 100), (int)(p.y * 100) }))];
+      ..globalJackboxes ?? jackboxPositions.SelectMany(p => new int[] { (int)(p.x * 100), (int)(p.y * 100) })];
 
     static private readonly RoleRPC.Definition UpdateLeftPlants = RoleRPC.Get<Ability>("fuse.leftPlants", (ability, num, _) => {
       ability.LeftPlants = num;
@@ -69,7 +81,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     //プラント状況を全員に共有する（視覚化しない）rpc
     static readonly RemoteProcess<(GamePlayer player, float x, float y)> RpcFusePlant = new(
       "FusePlant", (message, _) => {
-        if(message.player.TryGetAbility<Ability>(out Ability ability)){
+        if(message.player.TryGetAbility<Ability>(out Ability? ability)){
           ability.jackboxPositions.Add(new VVector2(message.x, message.y));
           NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Plant sync: Player{message.player.PlayerId} ({message.x:F2}, {message.y:F2}) count={ability.jackboxPositions.Count}"); // 確認用。確認できたら消す
         }
@@ -79,19 +91,41 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     //公開したことを全員に伝えるためのrpc
     static readonly RemoteProcess<(GamePlayer player, int[] ids)> RpcFusePublish = new(
       "FusePublish", (message, _) => {
-        if(message.player.TryGetAbility<Ability>(out Ability ability)){
+        if(message.player.TryGetAbility<Ability>(out Ability? ability)){
           ability.globalJackboxes = message.ids;
           NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Publish sync: Player{message.player.PlayerId} ids=[{string.Join(", ", message.ids)}]"); // 確認用。確認できたら消す
         }
       }
     );
 
-    public Ability(GamePlayer player, bool isUsurped, int leftPlants) : base(player, isUsurped)
+    public Ability(GamePlayer player, bool isUsurped, int leftPlants, bool isPublished, int[] jackboxData) : base(player, isUsurped)
     {
       LeftPlants = leftPlants;
+      if(isPublished)
+      {
+        globalJackboxes = jackboxData;
+      } else {
+        for(int i=0; i + 1 < jackboxData.Length; i+= 2)
+        {
+          float x = jackboxData[i] / 100f;
+          float y = jackboxData[i + 1] / 100f;
+          jackboxPositions.Add(new VVector2(x,y));
+        }
+      }
       if(AmOwner)
       {
         localJackboxes = new();
+        if(!isPublished)
+        {
+          jackboxPositions.ForEach(p => {
+            var jackbox = NebulaSyncObject.LocalInstantiate(Jackbox.MyLocalTag, new float[] { p.x, p.y });
+            // 試合記録に残すためのIDを記録する
+            jackboxIds.Add(jackbox.ObjectId);
+            // びっくり箱をグローバル化待ちリストに追加する
+            localJackboxes.Add((jackbox.SyncObject as NebulaSyncStandardObject)!);
+
+          });
+        }
         GameObject? lockSprite = null;
 
         bool isBlackOut = false;
@@ -214,6 +248,20 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         RpcFusePublish.Invoke((MyPlayer, globalJackboxes));
         localJackboxes = null!;
       }
+    }
+
+    public override bool Usurp()
+    {
+      bool result = base.Usurp();
+      if(AmOwner && localJackboxes != null)
+      {
+        for(int i = 0; i < localJackboxes.Count; i++)
+        {
+          NebulaSyncObject.LocalDestroy(localJackboxes[i].ObjectId);
+        }
+        localJackboxes.Clear();
+      }
+      return result;
     }
   }
 

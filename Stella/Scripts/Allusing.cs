@@ -45,6 +45,7 @@ global using Virial.Events.Game.Meeting;
 global using Virial.Events.Player;
 global using Virial.Events.Role;
 global using Virial.Game;
+global using Virial.Helpers;
 global using Virial.Media;
 global using Virial.Text;
 global using Virial.Utilities;
