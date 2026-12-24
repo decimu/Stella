@@ -230,6 +230,18 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       }
     }
 
+    void ClearLocalJackboxes()
+    {
+      if(AmOwner && localJackboxes != null)
+      {
+        for(int i = 0; i < localJackboxes.Count; i++)
+        {
+          NebulaSyncObject.LocalDestroy(localJackboxes[i].ObjectId);
+        }
+        localJackboxes.Clear();
+      }
+    }
+
     [Local]
     void OnMeetingStart(MeetingStartEvent ev)
     {
@@ -250,17 +262,15 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       }
     }
 
+    void IGameOperator.OnReleased()
+    {
+      ClearLocalJackboxes();
+    }
+
     public override bool Usurp()
     {
       bool result = base.Usurp();
-      if(AmOwner && localJackboxes != null)
-      {
-        for(int i = 0; i < localJackboxes.Count; i++)
-        {
-          NebulaSyncObject.LocalDestroy(localJackboxes[i].ObjectId);
-        }
-        localJackboxes.Clear();
-      }
+      ClearLocalJackboxes();
       return result;
     }
   }
