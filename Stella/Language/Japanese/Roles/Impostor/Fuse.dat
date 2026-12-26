@@ -1,0 +1,31 @@
+# Assignable
+
+"role.fuse.name" : "ヒューズ"
+"role.fuse.short" : "ヒ"
+"role.fuse.blurb" : "暗転の奇術師"
+
+# Document
+
+"role.fuse.doc" : "<b>ジャックボックス</b>を仕掛け、マップ全体を停電させられるインポスターです。"
+"role.fuse.ability.title" : "固有能力 "暗転""
+"role.fuse.ability.main" : "ジャックボックスをすべて仕掛け終えると、停電を起こせるようになります。"
+"role.fuse.ability.plant" : "<title>設置</title>足元に<b>ジャックボックス</b>を設置します（最大<var>%NUM%</var>個）。<br>すべて置き終えたあとに会議が始まると、ジャックボックスは全員に見えるようになります。"
+"role.fuse.ability.short" : "<title>ショート</title>マップ全体を<var>%SEC%</var>秒間停電させます。停電サボタージュ中でも使え、さらに暗くなります。<br>停電中にもう一度押すと停電を止め、少し待ってから押すと残りの時間から再開できます。"
+"role.fuse.ability.pop" : "<title>ジャックボックス</title>公開されたジャックボックスに、ベントのように出入りできます。"
+"role.fuse.tips" : "・ヒューズ自身と、停電の影響を受けない役職は暗くなりません。<br>・止めていたショートの残り時間は、会議が始まると失われます。"
+
+# Options
+
+"options.role.fuse.detail" : "ヒューズはジャックボックスを仕掛け、<br>マップ全体を停電させます。"
+"options.role.fuse.shortCoolDown" : "ショートのクールダウン"
+"options.role.fuse.shortDuration" : "ショートの効果時間"
+"options.role.fuse.plantCoolDown" : "設置クールダウン"
+"options.role.fuse.numOfJackboxes" : "ジャックボックスの数"
+
+# UI
+
+"button.label.plant" : "設置"
+"button.label.short" : "ショート"
+"button.label.shortoff" : "停止"
+"ui.action.fuse.plant" : "足元にジャックボックスを設置します。<br>すべて置き終えるとショートが使えるようになります。"
+"ui.action.fuse.short" : "マップ全体を停電させます。<br>停電中に押すと止め、もう一度押すと続きから再開します。"

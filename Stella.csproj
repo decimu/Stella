@@ -34,7 +34,7 @@
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="NebulaAPI" Version="12.0.0" />
+		<PackageReference Include="NebulaAPI" Version="13.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -86,9 +86,9 @@
 		<Message Condition="'$(Configuration)' == 'Release'" Text="配布用の zip: $(OutDir)$(AddonZipFileName)" Importance="high" />
 	</Target>
 
-	<!-- Debug のときだけ Among Us を起動（LaunchCount 回、4秒間隔） -->
+	<!-- Debug のときだけ Among Us を LaunchCount 個起動し、DISPLAY1（5個目からは DISPLAY4）に並べる（tools\Launch-AmongUs.ps1） -->
 	<Target Name="LaunchAmongUs" AfterTargets="PackAddon" Condition="'$(Configuration)' == 'Debug' And $(LaunchCount) &gt; 0">
-		<Exec Command="powershell -NoProfile -Command &quot;1..$(LaunchCount) | ForEach-Object { Start-Process '$(AmongUs)\Among Us.exe'; if ($_ -lt $(LaunchCount)) { Start-Sleep -Seconds 4 } }&quot;" />
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\Launch-AmongUs.ps1&quot; -GameDir &quot;$(AmongUs)&quot; -Count $(LaunchCount)" />
 		<Message Text="Among Us を $(LaunchCount) 回起動しました" Importance="high" />
 	</Target>
 
