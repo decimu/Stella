@@ -407,6 +407,15 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
     vent.EnterVentAnim = null;
     vent.ExitVentAnim = null;
 
+    var shadowVent = vent.transform.Find("ShadowVent");
+    if(shadowVent)
+    {
+      if(shadowVent.TryGetComponent<SpriteRenderer>(out var shadowSprite))
+      {
+        shadowSprite.sprite = jackboxSprite.GetSprite(0);
+      }
+    }
+
     var allVentsList = ship.AllVents.ToList();
     allVentsList.Add(vent);
     ship.AllVents = allVentsList.ToArray();
