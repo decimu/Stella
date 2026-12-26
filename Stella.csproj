@@ -34,7 +34,6 @@
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="NebulaAPI" Version="13.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -43,6 +42,10 @@
 		<Reference Include="$(AmongUs)\BepInEx\interop\*.dll" />
 		<Reference Include="Nebula">
 			<HintPath>$(AmongUs)\BepInEx\nebula\Nebula.dll</HintPath>
+		</Reference>
+		<!-- NebulaAPI は NuGet 版だと Nebula.dll とずれることがあるので、ゲームが起動時に NebulaLibs へ取り出すものを使う -->
+		<Reference Include="NebulaAPI">
+			<HintPath>$(AmongUs)\NebulaLibs\NebulaAPI.dll</HintPath>
 		</Reference>
 	</ItemGroup>
 
