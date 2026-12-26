@@ -50,6 +50,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static readonly MultiImage sealedJackboxSprite = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/JackboxSealed.png")!.AsMultiImage(8, 2, 100f)!;
 
+  MultipleAssignmentType DefinedRole.MultipleAssignment => MultipleAssignmentType.AsUniqueMapAbility;
+
   [NebulaPreprocess(PreprocessPhase.PostRoles)]
   public class Jackbox : NebulaSyncStandardObject
   {
