@@ -1,5 +1,7 @@
 # Stella
 
+![Stella](docs/cover.png)
+
 Among Us の MOD「[Nebula on the Ship](https://github.com/Dolly1016/Nebula)」向けのアドオンです。試験的に導入される役職を楽しめます。
 
 ## 導入方法
