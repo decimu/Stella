@@ -52,3 +52,5 @@ global using Virial.Utilities;
 global using GamePlayer = Virial.Game.Player;
 global using VColor = Virial.Color;
 global using VVector2 = Virial.Compat.Vector2;
+global using VVector3 = Virial.Compat.Vector3;
+global using System.Collections;

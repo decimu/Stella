@@ -16,6 +16,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
   {
     yield return new(plantButtonSprite, "role.fuse.ability.plant");
     yield return new(shortButtonSprite, "role.fuse.ability.short");
+    yield return new(jackboxSprite.AsLoader(0), "role.fuse.ability.pop");
   }
 
   IEnumerable<AssignableDocumentReplacement> IAssignableDocument.GetDocumentReplacements()
@@ -32,7 +33,7 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static private readonly FloatConfiguration PlantCoolDownOption = NebulaAPI.Configurations.Configuration("options.role.fuse.plantCoolDown", (0f, 20f, 2.5f), 10f, FloatConfigurationDecorator.Second);
 
-  static private readonly IntegerConfiguration NumOfJackboxesOption = NebulaAPI.Configurations.Configuration("options.role.fuse.numOfJackboxes", (3, 5), 3);
+  static private readonly IntegerConfiguration NumOfJackboxesOption = NebulaAPI.Configurations.Configuration("options.role.fuse.numOfJackboxes", (3, 4), 3);
 
   public override Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0), arguments.Get(1, NumOfJackboxesOption), arguments.GetAsBool(2), arguments.Skip(3).ToArray());
 
@@ -46,6 +47,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
   static readonly Image shortButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortButton.png"))!.AsImage(115f)!;
   static readonly Image shortOffButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortOffButton.png"))!.AsImage(115f)!;
+
+  static readonly MultiImage sealedJackboxSprite = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/JackboxSealed.png")!.AsMultiImage(8, 2, 100f)!;
 
   [NebulaPreprocess(PreprocessPhase.PostRoles)]
   public class Jackbox : NebulaSyncStandardObject
@@ -75,7 +78,6 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
     static private readonly RoleRPC.Definition UpdateLeftPlants = RoleRPC.Get<Ability>("fuse.leftPlants", (ability, num, _) => {
       ability.LeftPlants = num;
-      NebulaAPI.Logging.NebulaLogger("Fuse").Message($"LeftPlants sync: Player{ability.MyPlayer.PlayerId} -> {num}"); // 確認用（NebulaLog.txt に出る）。確認できたら消す
     });
 
     //プラント状況を全員に共有する（視覚化しない）rpc
@@ -83,7 +85,6 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       "FusePlant", (message, _) => {
         if(message.player.TryGetAbility<Ability>(out Ability? ability)){
           ability.jackboxPositions.Add(new VVector2(message.x, message.y));
-          NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Plant sync: Player{message.player.PlayerId} ({message.x:F2}, {message.y:F2}) count={ability.jackboxPositions.Count}"); // 確認用。確認できたら消す
         }
       }
     );
@@ -93,7 +94,24 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       "FusePublish", (message, _) => {
         if(message.player.TryGetAbility<Ability>(out Ability? ability)){
           ability.globalJackboxes = message.ids;
-          NebulaAPI.Logging.NebulaLogger("Fuse").Message($"Publish sync: Player{message.player.PlayerId} ids=[{string.Join(", ", message.ids)}]"); // 確認用。確認できたら消す
+          var vents = new Vent[message.ids.Length];
+          for(var i = 0; i < message.ids.Length; i++)
+          {
+            vents[i] = CreateJackboxVent(ability.jackboxPositions[i], 32 + message.player.PlayerId * 5 + i);
+            vents[i].name = $"Jackbox_{message.ids[i]}";
+            var box = NebulaSyncObject.GetObject<Jackbox>(message.ids[i]);
+            if(box != null) box.Color = VColor.Clear;
+          }
+
+          for(var i = 0; i < message.ids.Length; i++)
+          {
+            vents[i].Left = i == 0 ? vents[message.ids.Length - 1] : vents[i-1];
+            vents[i].Right = i == message.ids.Length - 1 ? vents[0] : vents[i+1];
+            if(message.ids.Length == 4)
+            {
+              vents[i].Center = i+2 > message.ids.Length -1 ? vents[i-2] : vents[i+2];
+            }
+          }
         }
       }
     );
@@ -262,6 +280,32 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       }
     }
 
+    [OnlyMyPlayer]
+    void EnterVentAnim (PlayerVentEnterEvent ev){
+      PlayJackboxAnim(ev.Vent);
+    }
+
+    [OnlyMyPlayer]
+    void ExitVentAnim (PlayerVentExitEvent ev){
+      PlayJackboxAnim(ev.Vent);
+    }
+
+    void PlayJackboxAnim(Vent vent)
+    {
+      if(!vent.name.StartsWith("Jackbox_")) return;
+      vent.StartCoroutine(CoPlayJackbox(vent).WrapToIl2Cpp());
+    }
+
+    IEnumerator CoPlayJackbox(Vent vent)
+    {
+    for(int i = 0; i < 18; i++)
+    {
+      vent.myRend.sprite = jackboxSprite.GetSprite(i);
+      yield return null;   // 1フレーム待つ
+    }
+    vent.myRend.sprite = jackboxSprite.GetSprite(0);
+    }
+
     void IGameOperator.OnReleased()
     {
       ClearLocalJackboxes();
@@ -273,8 +317,40 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       ClearLocalJackboxes();
       return result;
     }
-  }
 
+    public static void VentCanUsePostfix(Vent __instance,
+    [HarmonyArgument(0)] NetworkedPlayerInfo pc,
+    [HarmonyArgument(1)] ref bool canUse,
+    [HarmonyArgument(2)] ref bool couldUse,
+    ref float __result)
+    {
+      if(!__instance.name.StartsWith("Jackbox_")) return;
+
+      var player = GamePlayer.GetPlayer(pc.PlayerId);
+      if(player != null && player.TryGetAbility<Ability>(out var ability))
+      {
+        var ventId = int.Parse(__instance.name.Split("_")[1]);
+        if(ability.globalJackboxes?.Contains(ventId) == true) return;
+      }
+
+      canUse = false;
+      couldUse = false;
+      __result = float.MaxValue;
+    }
+
+  public static void InvalidVentPostfix(InvalidVent __instance,
+  [HarmonyArgument(0)] ref int level,
+  [HarmonyArgument(1)] ref bool remove,
+  [HarmonyArgument(2)] ref int graphicLevel)
+  {
+    if(!__instance.name.StartsWith("Jackbox_")) return;
+    if(graphicLevel == -1)
+    {
+      graphicLevel = UtilityInvalidationSystem.Instance.GraphicVentLevels[level];
+    }
+    __instance.Vent.myRend.sprite = sealedJackboxSprite.GetSprite(graphicLevel + (remove ? 8 : 0));
+  }
+}
   static SimpleLifespan? FuseShortLifespan = null;
 
   static int FuseShortCount = 0;
@@ -310,4 +386,35 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
       }
     }
   );
+
+  static Vent CreateJackboxVent(VVector2 position, int id)
+  {
+    var ship = AmongUsLLImpl.ShipStatusInstance;
+    var fuseJackbox = ship.AllVents[0];
+
+    Vent vent = UnityEngine.Object.Instantiate(fuseJackbox, ship.transform);
+    vent.transform.position = new VVector3(position.x, position.y, fuseJackbox.transform.position.z);
+    vent.Left = null;
+    vent.Right = null;
+    vent.Center = null;
+    vent.Id = id;
+
+    vent.myRend.sprite = jackboxSprite.GetSprite(0);
+    if(vent.myRend.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
+
+    vent.EnterVentAnim = null;
+    vent.ExitVentAnim = null;
+
+    var allVentsList = ship.AllVents.ToList();
+    allVentsList.Add(vent);
+    ship.AllVents = allVentsList.ToArray();
+
+    vent.gameObject.SetActive(true);
+    vent.name = $"Jackbox_{id}";
+
+    var console = vent.GetComponent<VentCleaningConsole>();
+    if(console) UnityEngine.Object.Destroy(console); 
+
+    return vent;
+  }
 }
