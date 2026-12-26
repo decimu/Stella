@@ -7,17 +7,19 @@ Among Us の MOD「[Nebula on the Ship](https://github.com/Dolly1016/Nebula)」�
 ## 導入方法
 
 1. Nebula on the Ship を導入した Among Us を一度起動し、ゲームのフォルダ（`Among Us.exe` があるフォルダ）に `Addons` フォルダが作られていることを確認します。
-2. Stella の zip ファイルを用意します。
-   - [Releases](https://github.com/decimu/Stella/releases) から zip をダウンロードするか、
-   - このリポジトリの `Stella` フォルダを zip に圧縮します（zip の中に `Stella/addon.meta` が入る形で構いません）。
-3. zip ファイルを**展開せずに** `Addons` フォルダへ入れます。
+2. [Releases](https://github.com/decimu/Stella/releases) から、最新版の `Stella.addon` をダウンロードします。
+   - 同じページにある「Source code (zip)」は配布用のファイルではありません。こちらは使わないでください。
+3. `Stella.addon` を**そのまま** `Addons` フォルダへ入れます。
 
    ```
    Among Us/
    ├─ Among Us.exe
    └─ Addons/
-      └─ Stella.zip
+      └─ Stella.addon
    ```
+
+   - 新しい版に入れ替えるときは、古い `Stella.addon` を上書きしてください。
+   - 一緒に遊ぶ全員が、同じ版の `Stella.addon` を入れてください。版が違うと同じ部屋に入れません。
 
 4. ゲームを起動し、メインメニューのアドオン一覧に「Stella」が表示されていれば導入完了です。
 
