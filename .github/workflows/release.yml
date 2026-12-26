@@ -37,7 +37,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
             version="${tag#v}"
-            title="Stella $tag"
+            title="NoS/Stella ver $version"
             prerelease=false
 
             # タグは main にあるコミットにだけ許す。
@@ -46,6 +46,15 @@ jobs:
               echo "::error::タグ $tag のコミットが main にありません。main のコミットに打ち直してください。"
               exit 1
             fi
+
+            # Release の本文は、タグを打つときに書いた文（git tag -a のメッセージ）をそのまま使う。
+            # checkout はタグのメッセージを持ってこないので、タグそのものを取り直す。
+            git fetch --quiet --force origin "refs/tags/$tag:refs/tags/$tag"
+            if [ "$(git cat-file -t "refs/tags/$tag")" != "tag" ]; then
+              echo "::error::タグ $tag に本文がありません。タグを消して、git tag -a $tag -m \"変更内容の1文\" で打ち直してください。"
+              exit 1
+            fi
+            git tag -l --format='%(contents)' "$tag" > release-notes.md
           else
             # テスト版は NoS と同じ付け方（Snapshot 年.月.日＋その日の何個目かの英字）。
             day=$(TZ=Asia/Tokyo date +%y.%m.%d)
@@ -57,9 +66,22 @@ jobs:
             letter=$(printf "\\$(printf '%03o' $((97 + count)))")
             version="Snapshot ${day}${letter}"
             tag="Snapshot_${day}${letter}"
-            title="Stella $version"
+            title="NoS/Stella $version"
             prerelease=true
+
+            # テスト版の本文は、入れた PR の題名（なければコミットの1行目）。
+            notes=$(git log -1 --format=%b | awk 'NF { print; exit }')
+            if [ -z "$notes" ]; then
+              notes=$(git log -1 --format=%s)
+            fi
+            printf '%s\n' "$notes" > release-notes.md
           fi
+
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::Release の本文が空です。"
+            exit 1
+          fi
+          cat release-notes.md
 
           # 一度出した Release は作り直さない（ファイルが変わると同じ部屋に入れなくなる）。
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -119,8 +141,8 @@ jobs:
           set -euo pipefail
           if [ "$PRERELEASE" = "true" ]; then
             gh release create "$TAG" Stella.addon \
-              --target "$GITHUB_SHA" --title "$TITLE" --prerelease --generate-notes
+              --target "$GITHUB_SHA" --title "$TITLE" --prerelease --notes-file release-notes.md
           else
             gh release create "$TAG" Stella.addon \
-              --verify-tag --title "$TITLE" --generate-notes
+              --verify-tag --title "$TITLE" --notes-file release-notes.md
           fi
