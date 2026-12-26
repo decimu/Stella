@@ -94,6 +94,11 @@ jobs:
           zip -r -D -X ../Stella.addon addon.meta icon.png Scripts Resources Language
           cd ..
 
+          # zip で落としたい人のために、同じ中身を Stella.zip としても置く。
+          # 作り直さずコピーにする（1バイトでも違うと、addon の人と zip の人が同じ部屋に入れなくなる）。
+          cp Stella.addon Stella.zip
+          cmp Stella.addon Stella.zip
+
           # 入っていないと動かないものを確かめる（.behaviour はドットで始まるので抜けやすい）。
           unzip -Z1 Stella.addon > files.txt
           cat files.txt
@@ -118,9 +123,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PRERELEASE" = "true" ]; then
-            gh release create "$TAG" Stella.addon \
+            gh release create "$TAG" Stella.addon Stella.zip \
               --target "$GITHUB_SHA" --title "$TITLE" --prerelease --generate-notes
           else
-            gh release create "$TAG" Stella.addon \
+            gh release create "$TAG" Stella.addon Stella.zip \
               --verify-tag --title "$TITLE" --generate-notes
           fi
