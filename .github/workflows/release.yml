@@ -1,0 +1,126 @@
+name: Release
+
+# v* のタグを push すると正式版、snapshot ブランチに push するとテスト版を出す。
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - snapshot
+
+permissions:
+  contents: write
+
+# 同時に2つ動くと、テスト版の英字（a、b、c…）が重なるので1つずつ動かす。
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # コミット数を数えるのと、main にあるかを確かめるのに全履歴が要る。
+          fetch-depth: 0
+
+      - name: バージョンを決める
+        id: version
+        run: |
+          set -euo pipefail
+          build=$(git rev-list --count HEAD)
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+            version="${tag#v}"
+            title="Stella $tag"
+            prerelease=false
+
+            # タグは main にあるコミットにだけ許す。
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::タグ $tag のコミットが main にありません。main のコミットに打ち直してください。"
+              exit 1
+            fi
+          else
+            # テスト版は NoS と同じ付け方（Snapshot 年.月.日＋その日の何個目かの英字）。
+            day=$(TZ=Asia/Tokyo date +%y.%m.%d)
+            count=$(git ls-remote --tags --refs origin "refs/tags/Snapshot_${day}*" | wc -l)
+            if [ "$count" -ge 26 ]; then
+              echo "::error::今日のテスト版は 26 個までです。"
+              exit 1
+            fi
+            letter=$(printf "\\$(printf '%03o' $((97 + count)))")
+            version="Snapshot ${day}${letter}"
+            tag="Snapshot_${day}${letter}"
+            title="Stella $version"
+            prerelease=true
+          fi
+
+          # 一度出した Release は作り直さない（ファイルが変わると同じ部屋に入れなくなる）。
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag はすでにあります。作り直さず、次の番号で出してください。"
+            exit 1
+          fi
+
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "title=$title"
+            echo "prerelease=$prerelease"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: addon.meta にバージョンを書き込む
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          jq --tab --arg version "$VERSION" --argjson build "$BUILD" \
+            '.Version = $version | .Build = $build' Stella/addon.meta > addon.meta.tmp
+          mv addon.meta.tmp Stella/addon.meta
+          cat Stella/addon.meta
+
+      - name: Stella.addon を作る
+        run: |
+          set -euo pipefail
+          cd Stella
+          # -D: フォルダだけの項目を入れない / -X: 余計な属性を入れない
+          zip -r -D -X ../Stella.addon addon.meta icon.png Scripts Resources Language
+          cd ..
+
+          # 入っていないと動かないものを確かめる（.behaviour はドットで始まるので抜けやすい）。
+          unzip -Z1 Stella.addon > files.txt
+          cat files.txt
+          for required in addon.meta icon.png Scripts/.behaviour; do
+            if ! grep -qxF "$required" files.txt; then
+              echo "::error::Stella.addon に $required が入っていません。"
+              exit 1
+            fi
+          done
+          for folder in Scripts Resources Language; do
+            if ! grep -q "^$folder/" files.txt; then
+              echo "::error::Stella.addon に $folder/ の中身が入っていません。"
+              exit 1
+            fi
+          done
+
+      - name: Release を作る
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ steps.version.outputs.title }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ "$PRERELEASE" = "true" ]; then
+            gh release create "$TAG" Stella.addon \
+              --target "$GITHUB_SHA" --title "$TITLE" --prerelease --generate-notes
+          else
+            gh release create "$TAG" Stella.addon \
+              --verify-tag --title "$TITLE" --generate-notes
+          fi
