@@ -48,6 +48,8 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
   static readonly Image shortButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortButton.png"))!.AsImage(115f)!;
   static readonly Image shortOffButtonSprite = NebulaAPI.AddonAsset.GetResource(string.Format("Impostor/Fuse/ShortOffButton.png"))!.AsImage(115f)!;
 
+  static readonly MultiImage shortFrameSprite = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/ShortFrame.png")!.AsMultiImage(1, 2, 180f)!;
+
   static readonly MultiImage sealedJackboxSprite = NebulaAPI.AddonAsset.GetResource("Impostor/Fuse/JackboxSealed.png")!.AsMultiImage(8, 2, 100f)!;
 
   MultipleAssignmentType DefinedRole.MultipleAssignment => MultipleAssignmentType.AsUniqueMapAbility;
@@ -150,6 +152,10 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
 
         bool isBlackOut = false;
 
+        var shortFrame = UnityHelper.SimpleAnimator(HudManager.Instance.transform, new(0f, 0f, 1f), 0.25f, i => shortFrameSprite.GetSprite(i % 2));
+        shortFrame.color = new UnityEngine.Color(1f, 1f, 1f, 0f);
+        this.BindGameObject(shortFrame.gameObject);
+
         float lastRemainingTime = 0f;
 
         float canSwitchTime = 1.5f;
@@ -191,6 +197,9 @@ public class Fuse : DefinedSingleAbilityRoleTemplate<Fuse.Ability>, HasCitation,
         shortButton.OnUpdate = (button) => {
           button.SetLabel(isBlackOut ? "shortoff" : "short");
           button.SetImage(isBlackOut ? shortOffButtonSprite : shortButtonSprite);
+          shortFrame.color = new UnityEngine.Color(1f, 1f, 1f, isBlackOut ? 1f : 0f);
+          float aspect = (float)Screen.width / Screen.height;
+          shortFrame.transform.localScale = new(aspect / (16f / 9f), 1f, 1f);
         };
 
         shortButton.OnClick = (button) => {
