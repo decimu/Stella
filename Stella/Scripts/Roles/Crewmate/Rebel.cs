@@ -1,14 +1,16 @@
 namespace Stella.Scripts.Roles.Crewmate;
 
 /// <summary>
-/// Rebel（レブル）のロール情報を定義するクラス。
+/// Rebel（反逆者）のロール情報を定義するクラス。
 /// 単独では出現せず、シーザーと一緒に、マッドメイトの能力として割り当てる。
 /// </summary>
-public class Rebel : DefinedRoleTemplate, DefinedSingleAbilityRole<Rebel.Ability>, DefinedRole
+public class Rebel : DefinedRoleTemplate, DefinedSingleAbilityRole<Rebel.Ability>, DefinedRole, HasCitation
 {
   // 単独では出現しないので、人数と確率の設定も、設定画面の項目も作らない
   private Rebel() : base("rebel", new(255, 105, 65), RoleCategory.CrewmateRole, NebulaTeams.CrewmateTeam, [], withAssignmentOption: false, withOptionHolder: false)
   {}
+
+  Citation? HasCitation.Citation => AddonCitations.JinroJudgement;
 
   public Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0));
 
