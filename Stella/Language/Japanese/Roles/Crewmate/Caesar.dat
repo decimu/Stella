@@ -1,0 +1,23 @@
+# Assignable
+
+"role.caesar.name" : "独裁者"
+"role.caesar.short" : "独"
+"role.caesar.blurb" : "議場を独裁せよ"
+
+# Document
+
+"role.caesar.doc" : "一度だけ、処刑する人物を独りで決められるクルーメイトです。"
+"role.caesar.ability.title" : "固有能力 "独裁会議""
+"role.caesar.ability.main" : "独裁会議では、独裁者の<b>1票だけ</b>で処刑者が決まります。<br>スキップはできず、同数でも処刑されます。<br>独裁会議のあいだは、ゲッサーも黙らされます。"
+"role.caesar.ability.meeting" : "<title>独裁会議</title>タスク中に使うと、独裁会議を開きます。<br>会議中、自分が投票する前に処刑したい人物のボタンを押すと、<br>その人物への1票で処刑先が決まります（ほかの人の票は取り消されます）。<br>どちらか一度だけ使えます。"
+"role.caesar.tips" : "・独裁会議は強力ですが、使いどころを誤るとクルー全体の勝率を下げます。<br>・終盤の確定情報や処刑先が固まった場面で使うと効果的です。<br>・<color=#ff6941>特定の役職</color>が生存している場合、独裁者自身が死亡してしまうかも？"
+
+# Options
+
+"options.role.caesar.detail" : "独裁者は一度だけ<color=#ffd166>独裁会議</color>を発動できます。<br>タスク中なら会議を開き、会議中なら自分が投票する前に<color=#ff4d4d>処刑先を指定</color>できます。<br>独裁会議では独裁者だけが投票でき、<color=#ff4d4d>その日の処刑結果を強制</color>できます。"
+
+# UI
+
+"button.label.caesar" : "独裁会議"
+"ui.action.caesar.meeting" : "自分だけが投票できる独裁会議を開きます。<br>1試合に一度だけ使えます。"
+"role.caesar.meetingTitle" : "独裁会議"
