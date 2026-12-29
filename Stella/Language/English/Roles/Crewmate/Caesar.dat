@@ -1,0 +1,23 @@
+# Assignable
+
+"role.caesar.name" : "Caesar"
+"role.caesar.short" : "Cae"
+"role.caesar.blurb" : "Rule the Meeting Alone"
+
+# Document
+
+"role.caesar.doc" : "A crewmate who can decide who gets executed all alone, only once."
+"role.caesar.ability.title" : "Inherent Ability [Caesar Meeting]"
+"role.caesar.ability.main" : "In a Caesar Meeting, the Caesar's <b>single vote</b> decides who is executed.<br>Votes cannot be skipped, and ties still end in an execution.<br>Guessers are silenced during a Caesar Meeting."
+"role.caesar.ability.meeting" : "<title>Caesar Meeting</title>Use it during the task phase to call a Caesar Meeting.<br>During a meeting, press the button on a player before you vote,<br>and your one vote decides the execution (all other votes are cancelled).<br>Only one of these can be used, once per game."
+"role.caesar.tips" : "・A Caesar Meeting is powerful, but a bad call hurts the whole crew.<br>・It works best late in the game, or once you know who to execute.<br>・If <color=#ff6941>a certain role</color> is alive, the Caesar themselves might die...?"
+
+# Options
+
+"options.role.caesar.detail" : "The Caesar can invoke a <color=#ffd166>Caesar Meeting</color> once.<br>In the task phase it calls a meeting. In a meeting, it lets them <color=#ff4d4d>choose who to execute</color> before they vote.<br>Only the Caesar can vote, so they <color=#ff4d4d>force the result of that day</color>."
+
+# UI
+
+"button.label.caesar" : "caesar"
+"ui.action.caesar.meeting" : "Call a Caesar Meeting where only you can vote.<br>Can be used once per game."
+"role.caesar.meetingTitle" : "Caesar Meeting"
