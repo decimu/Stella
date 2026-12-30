@@ -15,6 +15,14 @@
       "Bounce": false,
       "Main": { "Address": "Toa.png" },
       "Climb": { "Address": "Toa_Climb.png" }
+    },
+    {
+      "Name": "のぞみずく",
+      "Author": "Toa",
+      "Adaptive": false,
+      "Bounce": false,
+      "Main": { "Address": "Nozomizuku.png" },
+      "Climb": { "Address": "Nozomizuku_Climb.png" }
     }
   ],
   "Visors": [
@@ -25,6 +33,14 @@
       "BehindHat": true,
       "Main": { "Address": "ToaParka.png" },
       "Climb": { "Address": "ToaParka_Climb.png" }
+    },
+    {
+      "Name": "のぞみずくの体",
+      "Author": "Toa",
+      "Adaptive": false,
+      "BehindHat": true,
+      "Main": { "Address": "NozomizukuBody.png" },
+      "Climb": { "Address": "NozomizukuBody_Climb.png" }
     }
   ]
 }
