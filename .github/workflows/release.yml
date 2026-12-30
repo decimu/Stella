@@ -113,19 +113,19 @@ jobs:
           set -euo pipefail
           cd Stella
           # -D: フォルダだけの項目を入れない / -X: 余計な属性を入れない
-          zip -r -D -X ../Stella.addon addon.meta icon.png Scripts Resources Language
+          zip -r -D -X ../Stella.addon addon.meta icon.png Scripts Resources Language MoreCosmic
           cd ..
 
           # 入っていないと動かないものを確かめる（.behaviour はドットで始まるので抜けやすい）。
           unzip -Z1 Stella.addon > files.txt
           cat files.txt
-          for required in addon.meta icon.png Scripts/.behaviour; do
+          for required in addon.meta icon.png Scripts/.behaviour MoreCosmic/Contents.json; do
             if ! grep -qxF "$required" files.txt; then
               echo "::error::Stella.addon に $required が入っていません。"
               exit 1
             fi
           done
-          for folder in Scripts Resources Language; do
+          for folder in Scripts Resources Language MoreCosmic; do
             if ! grep -q "^$folder/" files.txt; then
               echo "::error::Stella.addon に $folder/ の中身が入っていません。"
               exit 1
