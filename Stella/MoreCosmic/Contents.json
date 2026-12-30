@@ -1,0 +1,30 @@
+{
+  "Hats": [
+    {
+      "Name": "Stoic DJ",
+      "Author": "Toa",
+      "Adaptive": false,
+      "Bounce": false,
+      "Main": { "Address": "StoicDJ.png" },
+      "Climb": { "Address": "StoicDJ_Climb.png" }
+    },
+    {
+      "Name": "とあ",
+      "Author": "Toa",
+      "Adaptive": false,
+      "Bounce": false,
+      "Main": { "Address": "Toa.png" },
+      "Climb": { "Address": "Toa_Climb.png" }
+    }
+  ],
+  "Visors": [
+    {
+      "Name": "とあのパーカー",
+      "Author": "Toa",
+      "Adaptive": true,
+      "BehindHat": true,
+      "Main": { "Address": "ToaParka.png" },
+      "Climb": { "Address": "ToaParka_Climb.png" }
+    }
+  ]
+}
