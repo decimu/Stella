@@ -1,13 +1,10 @@
 namespace Stella.Scripts.Roles.Crewmate;
 
-/// <summary>
-/// Caesar（独裁者）のロール情報を定義するクラス。
-/// 1試合に1回だけ、自分の1票で処刑先が決まる「独裁会議」を開ける。
-/// </summary>
+/// <summary>Caesar（独裁者）。1試合に1回だけ、自分の1票で処刑先が決まる「独裁会議」を開ける。</summary>
 public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Ability>, DefinedRole, HasCitation, IAssignableDocument
 {
   private Caesar() : base("caesar", new(170, 70, 150), RoleCategory.CrewmateRole, NebulaTeams.CrewmateTeam, [],
-    // 反逆者の能力を載せたマッドメイトを、必ず1人いっしょに割り当てる
+    // 反逆者を載せたマッドメイトを必ず1人割り当てる
     othersAssignments: () => {
       return [new((_, _)=> (Madmate.MyRole, Madmate.GenerateArgument(Rebel.MyRole)), RoleCategory.CrewmateRole)];
     }
@@ -30,10 +27,8 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
 
   DefinedRole[] DefinedRole.AdditionalRoles => [Rebel.MyRole];
 
-  /// <summary>タスク中に独裁会議を開くボタンの画像</summary>
   static private readonly Image caesarButtonSprite = NebulaAPI.AddonAsset.GetResource("Crewmate/Caesar/CaesarButton.png")!.AsImage(115f)!;
 
-  /// <summary>会議中に相手を選ぶボタンの画像</summary>
   static private readonly Image meetingButtonSprite = NebulaAPI.AddonAsset.GetResource("Crewmate/Caesar/CaesarMeetingButton.png")!.AsImage(230f)!;
 
   public Ability CreateAbility(GamePlayer player, int[] arguments) => new(player, arguments.GetAsBool(0), arguments.GetAsBool(1));
@@ -44,16 +39,9 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
   {
     int[] IPlayerAbility.AbilityArguments => [IsUsurped.AsInt(), Used.AsInt()];
 
-    /// <summary>相手を選んでいないことを表す番号（タスク中に開いたとき）</summary>
-    const byte NoTarget = byte.MaxValue;
-
-    /// <summary>ボタンを押してから、始まった会議を独裁会議とみなす秒数</summary>
+    const byte NoTarget = byte.MaxValue; // タスク中に開いたとき
     const float MeetingRequestTimeout = 15f;
-
-    /// <summary>会議中に発動したときの投票時間。独裁者がすぐ自動で投票するので短くてよい</summary>
     const float CaesarVotingTime = 15f;
-
-    /// <summary>独裁会議の開始演出の秒数。自動の投票は、これが終わるまで待つ</summary>
     const float IntroDuration = 3.5f;
 
     static readonly RemoteProcess<(GamePlayer caller, byte targetId)> RpcCaesarMeeting = new(
@@ -62,15 +50,9 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
           ability.BeginCaesarMeeting(message.targetId);
       });
 
-    /// <summary>独裁会議を開いたか（1試合に1回）。能力が別の人に移っても引き継ぐ</summary>
     bool Used;
-
-    /// <summary>今の会議が独裁会議か</summary>
     bool InCaesarMeeting = false;
-
-    /// <summary>タスク中にボタンを押した時刻</summary>
     float? TaskMeetingRequestedAt = null;
-
     ModAbilityButton? caesarButton;
 
     public Ability(GamePlayer player, bool isUsurped, bool used) : base(player, isUsurped)
@@ -79,7 +61,6 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
 
       if(AmOwner && !Used)
       {
-        // 独裁会議を開くボタン
         caesarButton = NebulaAPI.Modules.AbilityButton(this, MyPlayer, VirtualKeyInput.Ability, "caesar.meeting",
           1f, "caesar", caesarButtonSprite).SetAsUsurpableButton(this);
 
@@ -104,12 +85,11 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
         return;
       }
 
-      // 普通の会議なら、投票欄に相手を選ぶボタンを出す
       NebulaAPI.CurrentGame?.GetModule<MeetingPlayerButtonManager>()?.RegisterMeetingAction(
         new(meetingButtonSprite, state => OnClickMeetingButton(state.MyPlayer), state => CanTarget(state.MyPlayer)));
     }
 
-    /// <summary>始まった会議が、自分がボタンで頼んだ会議か</summary>
+    // 始まった会議が、自分がボタンで頼んだ会議か
     bool IsRequestedMeeting()
     {
       if (TaskMeetingRequestedAt is not float requestedAt)
@@ -126,8 +106,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
       return isRecent && isMine && isEmergency;
     }
 
-    /// <summary>自分が投票する前で、まだ誰も独裁会議にしていない間だけ選べる</summary>
-    // 会議の開始演出中に false を返すと、NoS がこのボタンをその会議の間ずっと外してしまうので、演出中も true にする
+    // 会議の開始演出中に false を返すと、NoS がその会議の間ずっとボタンを外してしまう
     bool CanTarget(GamePlayer target) =>
       !Used
       && !MyPlayer.IsDead
@@ -142,7 +121,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
       if (!CanTarget(target) || !MeetingHudExtension.CanInvokeSomeAction)
         return;
 
-      // 能力を奪われているときは、押しても不発に終わる
+      // 能力を奪われているときは不発
       if (IsUsurped)
       {
         Used = true;
@@ -152,7 +131,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
       RpcCaesarMeeting.Invoke((MyPlayer, target.PlayerId));
     }
 
-    /// <summary>今の会議を独裁会議にする。全員の画面で動く</summary>
+    // 全員の画面で動く
     void BeginCaesarMeeting(byte targetId)
     {
       Used = true;
@@ -164,17 +143,15 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
 
       if (targetId == NoTarget)
       {
-        // タスク中に開いた: 議論の時間は残し、投票のルールだけ変える
         MeetingHudExtension.CanSkip = false;
         MeetingHudExtension.ExileEvenIfTie = true;
       }
       else
       {
-        // 会議中に発動した: それまでの票を消して、すぐ投票に移る
+        // それまでの票を消して、すぐ投票に移る
         Nebula.Patches.MeetingModRpc.RpcChangeVotingStyle.LocalInvoke((0xFFFFFFF, false, CaesarVotingTime, true, false));
       }
 
-      // 独裁者だけが投票できる
       MeetingHudExtension.UpdateCanVoteMask(1 << MyPlayer.PlayerId);
 
       if (!AmOwner)
@@ -182,7 +159,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
 
       caesarButton?.Break();
 
-      // 反逆者が生きていると、誰を選んでいても自分に投票してしまう
+      // 反逆者が生きていれば、誰を選んでも自分に投票する
       bool isRebelAlive = GamePlayer.AllPlayers.Any(p => !p.IsDead && p.TryGetAbility<Rebel.Ability>(out _));
       if (isRebelAlive)
         VoteWhenVotingStarts(MyPlayer.PlayerId);
@@ -190,7 +167,6 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
         VoteWhenVotingStarts(targetId);
     }
 
-    /// <summary>開始演出が終わり、投票が始まるのを待って、自動で投票する</summary>
     static void VoteWhenVotingStarts(byte targetId)
     {
       IEnumerator CoVote()
@@ -198,7 +174,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
         float introEndsAt = Time.time + IntroDuration;
         while (MeetingHud.Instance && (Time.time < introEndsAt || MeetingHud.Instance.CurrentState != MeetingHud.MeetingStates.NotVoted))
         {
-          // 待っている間に、手で別の人へ投票できないようにする
+          // 演出中の手動投票を防ぐ
           MeetingHudExtension.CanVote = false;
           yield return null;
         }
@@ -214,7 +190,6 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
         MeetingHud.Instance.StartCoroutine(CoVote().WrapToIl2Cpp());
     }
 
-    /// <summary>独裁会議の開始演出。黒い帯に文字を出し、画面のふちを独裁者の色で光らせる</summary>
     static IEnumerator CoPlayIntro(MeetingHud meetingHud)
     {
       NebulaAsset.PlaySE(NebulaAudioClip.Justice1);
@@ -242,7 +217,6 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
       }
     }
 
-    /// <summary>独裁者が投票したら、そこで投票を締め切る</summary>
     [OnlyHost]
     void OnVote(PlayerVoteCastEvent ev)
     {
@@ -251,14 +225,13 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
 
       IEnumerator CoEndVoting()
       {
-        // 今の票が数えられるように、1フレーム待ってから締め切る
+        // 今の票が数えられるまで1フレーム待つ
         yield return null;
         NebulaAPI.CurrentGame?.CurrentMeeting?.EndVotingForcibly(true);
       }
       MeetingHud.Instance.StartCoroutine(CoEndVoting().WrapToIl2Cpp());
     }
 
-    /// <summary>独裁者以外の票が紛れ込んでも、集計では数えない</summary>
     [OnlyHost]
     void OnFixVote(PlayerFixVoteHostEvent ev)
     {
@@ -266,7 +239,6 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
         ev.DidVote = false;
     }
 
-    /// <summary>独裁会議の間は、誰も推測できない</summary>
     void OnCanGuess(PlayerCanGuessPlayerLocalEvent ev)
     {
       if (InCaesarMeeting)
