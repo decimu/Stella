@@ -3,6 +3,7 @@
     {
       "Name": "Stoic DJ",
       "Author": "Toa",
+      "Package": "Stella",
       "Adaptive": false,
       "Bounce": false,
       "Main": { "Address": "StoicDJ.png" },
@@ -11,6 +12,7 @@
     {
       "Name": "とあ",
       "Author": "Toa",
+      "Package": "Stella",
       "Adaptive": false,
       "Bounce": false,
       "Main": { "Address": "Toa.png" },
@@ -19,6 +21,7 @@
     {
       "Name": "のぞみずく",
       "Author": "Toa",
+      "Package": "Stella",
       "Adaptive": false,
       "Bounce": false,
       "Main": { "Address": "Nozomizuku.png" },
@@ -29,6 +32,7 @@
     {
       "Name": "とあのパーカー",
       "Author": "Toa",
+      "Package": "Stella",
       "Adaptive": true,
       "BehindHat": true,
       "Main": { "Address": "ToaParka.png" },
@@ -37,10 +41,14 @@
     {
       "Name": "のぞみずくの体",
       "Author": "Toa",
+      "Package": "Stella",
       "Adaptive": false,
       "BehindHat": true,
       "Main": { "Address": "NozomizukuBody.png" },
       "Climb": { "Address": "NozomizukuBody_Climb.png" }
     }
+  ],
+  "Packages": [
+    { "Package": "Stella", "Format": "Stella", "Priority": -2147483648 }
   ]
 }
