@@ -22,9 +22,9 @@
       "Name": "のぞみずく",
       "Author": "Toa",
       "Package": "Stella",
-      "Adaptive": false,
+      "Adaptive": true,
       "Bounce": false,
-      "Main": { "Address": "Nozomizuku.png" },
+      "Main": { "Address": "Nozomizuku.png", "ExAddress": "Nozomizuku_Ex.png", "ExIsFront": true },
       "Climb": { "Address": "Nozomizuku_Climb.png" }
     }
   ],
@@ -42,7 +42,7 @@
       "Name": "のぞみずくの体",
       "Author": "Toa",
       "Package": "Stella",
-      "Adaptive": false,
+      "Adaptive": true,
       "BehindHat": true,
       "Main": { "Address": "NozomizukuBody.png" },
       "Climb": { "Address": "NozomizukuBody_Climb.png" }
