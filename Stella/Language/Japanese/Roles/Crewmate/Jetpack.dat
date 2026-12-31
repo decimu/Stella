@@ -1,0 +1,30 @@
+# Assignable
+
+"role.jetpack.name" : "ジェットパック"
+"role.jetpack.short" : "ジ"
+"role.jetpack.blurb" : "壁の上から見渡せ"
+
+# Document
+
+"role.jetpack.doc" : "燃料があるあいだ、姿を消して壁の上を飛べるクルーメイトです。"
+"role.jetpack.ability.title" : "固有能力 "飛行""
+"role.jetpack.ability.main" : "満タンの燃料で<var>%FUEL%</var>秒間飛べます。燃料は、地上にいるあいだに少しずつ戻ります。"
+"role.jetpack.ability.takeoff" : "<title>離陸</title>飛び上がり、壁を越えて移動できるようになります。<br>飛行中は、生存しているほかのプレイヤーから姿が見えません。"
+"role.jetpack.ability.land" : "<title>着陸</title>床のある場所に降ります。壁や物の上には降りられません。<br>降りられない場所で燃料が切れると、近くの床に落ちて<var>%STUN%</var>秒間動けなくなります。"
+"role.jetpack.tips" : "・飛行中は、タスクや通報などはできません。<br>・残った燃料は、次に飛ぶときに使えます。"
+
+# Options
+
+"options.role.jetpack.detail" : "ジェットパックは燃料があるあいだ、<br>姿を消して壁の上を飛べます。"
+"options.role.jetpack.fuel" : "満タンで飛べる時間"
+"options.role.jetpack.refuel" : "燃料が満タンに戻るまでの時間"
+"options.role.jetpack.speed" : "飛行中の移動速度"
+"options.role.jetpack.screen" : "飛行中の表示範囲倍率"
+"options.role.jetpack.seeThroughWalls" : "飛行中は壁の向こうも見える"
+"options.role.jetpack.stun" : "落下後に動けない時間"
+
+# UI
+
+"button.label.jetpack.takeoff" : "離陸"
+"button.label.jetpack.land" : "着陸"
+"ui.action.jetpack.fly" : "飛び立ちます。<br>飛行中にもう一度押すと、床のある場所に降ります。"
