@@ -1,0 +1,30 @@
+# Assignable
+
+"role.jetpack.name" : "Jetpack"
+"role.jetpack.short" : "J"
+"role.jetpack.blurb" : "Look Down From Above the Walls"
+
+# Document
+
+"role.jetpack.doc" : "A crewmate who can vanish and fly over walls while fuel remains."
+"role.jetpack.ability.title" : "Inherent Ability [Flight]"
+"role.jetpack.ability.main" : "A full tank lasts <var>%FUEL%</var> seconds of flight. Fuel slowly recovers while on the ground."
+"role.jetpack.ability.takeoff" : "<title>Take Off</title>Take off and move over walls.<br>While flying, you are invisible to other living players."
+"role.jetpack.ability.land" : "<title>Land</title>Land on the floor. You cannot land on walls or objects.<br>If fuel runs out where you cannot land, you fall to a nearby floor and cannot move for <var>%STUN%</var> seconds."
+"role.jetpack.tips" : "・You cannot do things like tasks or reports while flying.<br>・Remaining fuel is kept for your next flight."
+
+# Options
+
+"options.role.jetpack.detail" : "The Jetpack can vanish and fly over walls<br>while fuel remains."
+"options.role.jetpack.fuel" : "Flight Time On Full Tank"
+"options.role.jetpack.refuel" : "Time To Refuel Fully"
+"options.role.jetpack.speed" : "Flight Speed"
+"options.role.jetpack.screen" : "Flight Screen Rate"
+"options.role.jetpack.seeThroughWalls" : "Can See Through Walls While Flying"
+"options.role.jetpack.stun" : "Immobile Time After Falling"
+
+# UI
+
+"button.label.jetpack.takeoff" : "take off"
+"button.label.jetpack.land" : "land"
+"ui.action.jetpack.fly" : "Take off.<br>Press again while flying to land on the floor."
