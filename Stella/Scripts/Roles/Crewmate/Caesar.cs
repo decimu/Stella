@@ -23,6 +23,7 @@ public class Caesar : DefinedRoleTemplate, DefinedSingleAbilityRole<Caesar.Abili
   IEnumerable<AssignableDocumentImage> IAssignableDocument.GetDocumentImages()
   {
     yield return new(caesarButtonSprite, "role.caesar.ability.meeting");
+    yield return new(meetingButtonSprite, "role.caesar.ability.vote");
   }
 
   DefinedRole[] DefinedRole.AdditionalRoles => [Rebel.MyRole];
