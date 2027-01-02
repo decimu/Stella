@@ -8,3 +8,7 @@
 
 "role.rebel.doc" : "A rebellious madmate lurking at the Caesar's feet."
 "role.rebel.tips" : "・Just by staying alive, you turn a Caesar Meeting into the Caesar's own execution.<br>・Your identity stays hidden even after the Caesar falls.<br>・Win conditions and the rest are the same as the Madmate."
+
+# Options
+
+"options.role.rebel.detail" : "A madmate who appears together with the Caesar.<br>If a Caesar Meeting is held while the Rebel is alive,<br><color=#ff4d4d>the Caesar themselves is executed</color>."
